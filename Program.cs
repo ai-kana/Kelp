@@ -1,0 +1,96 @@
+﻿public static class Program
+{
+    private static async Task CommandStart(string groupName, SessionIdCache cache)
+    {
+        List<Account> accounts = await User.GetAllAccountsAsync(cache);
+
+        List<Group> groups = await Group.CreateGroupsAsync(accounts);
+
+        Group? group 
+            = groups.FirstOrDefault(x => string.Compare(x.Name, groupName, StringComparison.OrdinalIgnoreCase) == 0);
+        if (group == null)
+        {
+            Console.WriteLine($"No group called {groupName}");
+            return;
+        }
+
+        Configuration configuration = await JsonHelper.ReadObjectAsync<Configuration>("config.json");
+        group.StartGroup(configuration);
+    }
+
+    private static async Task CommandLogin(SessionIdCache cache)
+    {
+        OAuth auth = new();
+        await auth.LoginAsync(cache);
+    }
+
+    private static async Task CommandLaunch(string[] names, SessionIdCache cache)
+    {
+        if (names.Length <= 1)
+        {
+            return;
+        }
+
+        List<Account> accounts = await User.GetAllAccountsAsync(cache);
+        Configuration configuration = await JsonHelper.ReadObjectAsync<Configuration>("config.json");
+        for (int i = 1; i < names.Length; i++)
+        {
+
+            Account account 
+                = accounts.FirstOrDefault(x => string.Compare(x.DisplayName, names[i], StringComparison.OrdinalIgnoreCase) == 0) 
+                ?? throw new();
+
+            Launcher.LaunchRunelite(account.SessionId, account.AccountId, account.DisplayName, configuration);
+        }
+    }
+
+    private static async Task CommandList(SessionIdCache cache)
+    {
+        List<Account> accounts = await User.GetAllAccountsAsync(cache);
+        foreach (Account account in accounts)
+        {
+            Console.WriteLine(account.DisplayName);
+        }
+    }
+
+    public static async Task Main(string[] args)
+    {
+        if (args.Length == 0)
+        {
+            Console.WriteLine("start, s <name> \t Starts a group");
+            Console.WriteLine("login \t\t\t Start an OAuth login for a jagex account");
+            Console.WriteLine("launch, l [names] \t Start a single account");
+            Console.WriteLine("list \t\t\t List all accounts");
+            Console.WriteLine("clear \t\t\t Clear all cached accounts");
+            return;
+        }
+
+        const string sessionIdPath = "Sessions.bin";
+        SessionIdCache cache = SessionIdCache.Create(sessionIdPath);
+
+        if (args[0] == "start"
+            || args[0] == "s")
+        {
+            await CommandStart(args[1], cache);
+        }
+        else if (args[0] == "login")
+        {
+            await CommandLogin(cache);
+        }
+        else if (args[0] == "launch"
+                || args[0] == "l")
+        {
+            await CommandLaunch(args, cache);
+        }
+        else if (args[0] == "clear")
+        {
+            cache.Clear();
+        }
+        else if (args[0] == "list")
+        {
+            await CommandList(cache);
+        }
+
+        cache.Save();
+    }
+}
