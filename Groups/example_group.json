@@ -1,10 +1,12 @@
-{
-    "Profile": "awesomeprofile",
-    "Accounts": [
-        "awesomersn1",
-        "awesomersn2",
-        "awesomersn3",
-        "awesomersn4",
-        "awesomersn5"
-    ]
-}
+[
+    {
+        "RSN": "awesomers1",
+        "Profile": "awesomeprofile",
+        "ProxyChainsConfig": "/etc/proxychains.conf"
+    },
+    {
+        "RSN": "awesomers2",
+        "Profile": "awesomeprofile",
+        "ProxyChainsConfig": "Empty to not use proxychains"
+    }
+]

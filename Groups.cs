@@ -2,10 +2,20 @@ using Newtonsoft.Json;
 
 public class Group
 {
-    private readonly IReadOnlyList<Account> _Members;
-    private readonly string _Profile;
+    private class GroupMemberData
+    {
+        public readonly Account Account;
+        public readonly GroupMember Member;
+        public GroupMemberData(Account account, GroupMember member)
+        {
+            Account = account;
+            Member = member;
+        }
+    }
+
+    private readonly IReadOnlyList<GroupMemberData> _Members;
     public readonly string Name;
-    private Group(string name, string profile, List<Account> accounts, string[] members)
+    private Group(string name, GroupMember[] members, List<Account> accounts)
     {
         Dictionary<string, Account> accountsSet = new();
         foreach (Account account in accounts)
@@ -17,34 +27,43 @@ public class Group
             }
         }
 
-        List<Account> foundAccounts = new();
-        foreach (string member in members)
+        List<GroupMemberData> foundMembers = new();
+        foreach (GroupMember member in members)
         {
-            if (accountsSet.TryGetValue(member, out Account? account))
+            if (accountsSet.TryGetValue(member.RSN, out Account? account))
             {
-                foundAccounts.Add(account);
+                foundMembers.Add(new(account, member));
             }
         }
 
-        _Members = foundAccounts;
-        _Profile = profile;
+
+        _Members = foundMembers;
         Name = name;
     }
 
     public void StartGroup(Configuration configuration)
     {
-        foreach (Account member in _Members)
+        foreach (GroupMemberData member in _Members)
         {
-            Launcher.LaunchRunelite(member.SessionId, member.AccountId, member.DisplayName, configuration, _Profile);
+            Launcher.LaunchRunelite(
+                member.Account.SessionId, 
+                member.Account.AccountId, 
+                member.Account.DisplayName, 
+                configuration, 
+                member.Member.ProxyChainsConfig,
+                member.Member.Profile);
+        Thread.Sleep(100);
         }
     }
 
-    private class GroupTarget
+    private class GroupMember
     {
+        [JsonProperty]
+        public readonly string RSN = null!;
         [JsonProperty]
         public readonly string Profile = null!;
         [JsonProperty]
-        public readonly string[] Accounts = null!;
+        public readonly string ProxyChainsConfig = null!;
     }
 
     public static async Task<List<Group>> CreateGroupsAsync(List<Account> accounts)
@@ -57,11 +76,11 @@ public class Group
 
             string json = await reader.ReadToEndAsync();
             Console.WriteLine(json);
-            GroupTarget group = JsonConvert.DeserializeObject<GroupTarget>(json) 
+            GroupMember[] group = JsonConvert.DeserializeObject<GroupMember[]>(json) 
                 ?? throw new("Failed to deserialize");
 
             string name = Path.GetFileNameWithoutExtension(Path.GetFileName(groupName));
-            groups.Add(new(name, group.Profile, accounts, group.Accounts));
+            groups.Add(new(name, group, accounts));
         }
 
         return groups;
