@@ -24,6 +24,12 @@
         await auth.LoginAsync(cache);
     }
 
+    public static async Task CommandConfigure()
+    {
+        Configuration configuration = await JsonHelper.ReadObjectAsync<Configuration>("config.json");
+        Launcher.LaunchRuneliteConfigure(configuration);
+    }
+
     private static async Task CommandLaunch(string[] names, SessionIdCache cache)
     {
         if (names.Length <= 1)
@@ -89,6 +95,11 @@
         else if (args[0] == "list")
         {
             await CommandList(cache);
+        }
+        else if (args[0] == "c"
+                || args[0] == "configure")
+        {
+            await CommandConfigure();
         }
 
         cache.Save();

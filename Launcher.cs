@@ -50,7 +50,18 @@ public static class Launcher
             ConfigureForProxyChains(start, configuration, proxyChainsConfig);
         }
         start.Arguments += arguments;
+        start.RedirectStandardOutput = true;
 
+        Console.WriteLine($"Launching runelite \"{start.FileName} {start.Arguments}\"");
+
+        Process.Start(start);
+    }
+
+    public static void LaunchRuneliteConfigure(Configuration configuration)
+    {
+        ProcessStartInfo start = new();
+        start.FileName = configuration.JavaPath;
+        start.Arguments = $"-jar {configuration.RunelitePath} --configure";
         Process.Start(start);
     }
 }

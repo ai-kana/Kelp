@@ -22,7 +22,6 @@ public class Group
         {
             if (account.DisplayName != null)
             {
-                Console.WriteLine($"Found account {account.DisplayName}");
                 accountsSet.Add(account.DisplayName, account);
             }
         }
@@ -75,7 +74,6 @@ public class Group
                 = new(File.Open(groupName, FileMode.Open, FileAccess.Read));
 
             string json = await reader.ReadToEndAsync();
-            Console.WriteLine(json);
             GroupMember[] group = JsonConvert.DeserializeObject<GroupMember[]>(json) 
                 ?? throw new("Failed to deserialize");
 
