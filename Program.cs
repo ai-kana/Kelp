@@ -30,6 +30,12 @@
         Launcher.LaunchRuneliteConfigure(configuration);
     }
 
+    public static async Task CommandUpdate()
+    {
+        Configuration configuration = await JsonHelper.ReadObjectAsync<Configuration>("config.json");
+        await RuneLiteUpdater.Update(configuration);
+    }
+
     private static async Task CommandLaunch(string[] names, SessionIdCache cache)
     {
         if (names.Length <= 1)
@@ -37,8 +43,11 @@
             return;
         }
 
-        List<Account> accounts = await User.GetAllAccountsAsync(cache);
+
         Configuration configuration = await JsonHelper.ReadObjectAsync<Configuration>("config.json");
+        await RuneLiteUpdater.Update(configuration);
+
+        List<Account> accounts = await User.GetAllAccountsAsync(cache);
         for (int i = 1; i < names.Length; i++)
         {
 
@@ -50,12 +59,29 @@
         }
     }
 
+    private static async Task CommandLaunchUnnamed(string id, SessionIdCache cache)
+    {
+        Configuration configuration = await JsonHelper.ReadObjectAsync<Configuration>("config.json");
+        await RuneLiteUpdater.Update(configuration);
+
+        List<Account> accounts = await User.GetAllAccountsAsync(cache);
+        Account account = accounts.First(x => x.AccountId == id);
+        Launcher.LaunchRunelite(account.SessionId, account.AccountId, account.DisplayName, configuration);
+    }
+
     private static async Task CommandList(SessionIdCache cache)
     {
         List<Account> accounts = await User.GetAllAccountsAsync(cache);
         foreach (Account account in accounts)
         {
-            Console.WriteLine(account.DisplayName);
+            if (account.DisplayName == string.Empty || account.DisplayName == null)
+            {
+                Console.WriteLine(account.AccountId);
+            }
+            else
+            {
+                Console.WriteLine(account.DisplayName);
+            }
         }
     }
 
@@ -68,6 +94,9 @@
             Console.WriteLine("launch, l [names] \t Start a single account");
             Console.WriteLine("list \t\t\t List all accounts");
             Console.WriteLine("clear \t\t\t Clear all cached accounts");
+            Console.WriteLine("configure, c \t\t Open runelite configuration");
+            Console.WriteLine("update \t\t\t Update runelite if needed");
+            Console.WriteLine("unnamed \t\t\t Launch an unnamed account");
             return;
         }
 
@@ -100,6 +129,14 @@
                 || args[0] == "configure")
         {
             await CommandConfigure();
+        }
+        else if (args[0] == "update")
+        {
+            await CommandUpdate();
+        }
+        else if (args[0] == "unnamed")
+        {
+            await CommandLaunchUnnamed(args[1], cache);
         }
 
         cache.Save();

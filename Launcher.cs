@@ -4,7 +4,7 @@ public static class Launcher
 {
     private static string GetArguments(Configuration configuration, string? profile)
     {
-        string ret = $" -jar {configuration.RunelitePath}";
+        string ret = $" -jar {configuration.RuneLiteJar}";
         if (profile == null || profile == string.Empty)
         {
             return ret;
@@ -33,13 +33,14 @@ public static class Launcher
         string? proxyChainsConfig = null,
         string? profile = null)
     {
-        string jarPath = configuration.RunelitePath;
+        string jarPath = configuration.RuneLiteJar;
 
         ProcessStartInfo start = new();
         start.Environment.Add("JX_SESSION_ID", sessionId);
         start.Environment.Add("JX_CHARACTER_ID", characterId);
         start.Environment.Add("JX_DISPLAY_NAME", displayName);
         string arguments = GetArguments(configuration, profile);
+        start.CreateNoWindow = true;
 
         if (proxyChainsConfig == null || proxyChainsConfig == string.Empty)
         {
@@ -61,7 +62,7 @@ public static class Launcher
     {
         ProcessStartInfo start = new();
         start.FileName = configuration.JavaPath;
-        start.Arguments = $"-jar {configuration.RunelitePath} --configure";
+        start.Arguments = $"-jar {configuration.RuneLiteJar} --configure";
         Process.Start(start);
     }
 }
